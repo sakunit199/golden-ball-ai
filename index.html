@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GOLDEN BALL AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+ --bg:#090909;--panel:#151515;--panel2:#1d1b16;
+ --gold:#d7ad55;--gold2:#f5d98c;--text:#f5f2e9;
+ --muted:#999;--line:#34302a;--green:#4cce91;--red:#ff6969;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font-family:'Kanit',sans-serif}
+header{padding:22px 16px;background:linear-gradient(120deg,#211a0d,#090909 75%);
+border-bottom:1px solid #695329}
+.container{max-width:1100px;margin:auto;padding:16px}
+.logo{font-size:25px;font-weight:700;color:var(--gold2);letter-spacing:1px}
+.sub{font-size:12px;color:#aaa}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+button,.btn{border:1px solid #574525;background:#211c12;color:var(--gold2);
+padding:10px 15px;border-radius:9px;font-family:inherit;cursor:pointer}
+button:hover{background:#403019}
+.primary{background:linear-gradient(120deg,#b68a35,#f1d68a);color:#17120a;
+border:0;font-weight:600}
+input,select{width:100%;background:#101010;border:1px solid #484033;
+color:white;padding:12px;border-radius:9px;font-family:inherit;outline:none}
+input:focus,select:focus{border-color:var(--gold)}
+label{font-size:13px;color:var(--gold2);display:block;margin:10px 0 5px}
+.card{background:var(--panel);border:1px solid var(--line);
+border-radius:13px;padding:16px;margin-bottom:13px}
+h2{font-size:18px;color:var(--gold2);margin:0 0 14px}
+h3{font-size:16px;margin:0 0 8px}
+.muted{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stat{background:#211e17;border:1px solid #4b3c20;padding:13px;border-radius:10px}
+.stat b{display:block;font-size:21px;color:var(--gold2)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.team{font-size:17px;font-weight:600}
+.score{font-size:28px;color:var(--gold2);font-weight:700}
+.tag{display:inline-block;padding:4px 9px;background:#332a19;color:var(--gold2);
+border-radius:20px;font-size:11px;margin:3px}
+.match{cursor:pointer;transition:.2s}
+.match:hover{border-color:var(--gold)}
+.progress{height:8px;background:#333;border-radius:8px;overflow:hidden;margin:7px 0}
+.progress span{height:100%;display:block;background:linear-gradient(90deg,#9b7027,#f5d98c)}
+.result{padding:12px;border-radius:9px;background:#211e17;margin:8px 0}
+.result strong{color:var(--gold2)}
+.hidden{display:none!important}
+#status{font-size:12px;color:var(--gold);margin-top:10px}
+footer{text-align:center;padding:25px;color:#777;font-size:12px}
+.smallbtn{padding:6px 10px;font-size:12px}
+#matches{display:grid;gap:9px}
+#analysis{scroll-margin-top:15px}
+ul{padding-left:20px;color:#ccc;font-size:13px}
+li{margin:5px 0}
+@media(max-width:650px){
+ .grid{grid-template-columns:1fr}
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .container{padding:12px}
+ .logo{font-size:22px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="container">
+  <div class="logo">♛ GOLDEN BALL AI</div>
+  <div class="sub">PREMIUM FOOTBALL ANALYSIS SYSTEM</div>
+  <nav>
+   <button onclick="showSection('home')">หน้าหลัก</button>
+   <button onclick="showSection('search')">ค้นหาทีม</button>
+   <button onclick="showSection('settings')">ตั้งค่า API</button>
+  </nav>
+ </div>
+</header>
+
+<main class="container">
+
+<section id="home">
+ <div class="card">
+  <div class="row">
+   <h2>⚽ โปรแกรมการแข่งขัน</h2>
+   <button class="smallbtn" onclick="loadMatches()">↻ รีเฟรช</button>
+  </div>
+  <label>เลือกวันที่</label>
+  <input type="date" id="matchDate">
+  <button class="primary" style="width:100%;margin-top:10px"
+  onclick="loadMatches()">ค้นหาโปรแกรม</button>
+  <div id="status">กรุณาตั้งค่า API KEY ก่อนใช้งาน</div>
+ </div>
+ <div id="matches"></div>
+</section>
+
+<section id="search" class="hidden">
+ <div class="card">
+  <h2>⌕ ค้นหาทีมฟุตบอล</h2>
+  <label>ชื่อทีมภาษาไทยหรือภาษาอังกฤษ</label>
+  <input id="teamSearch" placeholder="เช่น Manchester United, Arsenal..."
+  onkeydown="if(event.key==='Enter')searchTeam()">
+  <button class="primary" style="width:100%;margin-top:10px"
+  onclick="searchTeam()">ค้นหาทีม</button>
+  <div id="teamResults"></div>
+ </div>
+</section>
+
+<section id="settings" class="hidden">
+ <div class="card">
+  <h2>⚙ ตั้งค่าระบบ</h2>
+  <label>API-Football API Key</label>
+  <input id="apiKey" type="password" placeholder="วาง API KEY ที่นี่">
+  <button class="primary" style="width:100%;margin-top:12px"
+  onclick="saveKey()">บันทึก API KEY</button>
+  <button style="width:100%;margin-top:8px"
+  onclick="toggleKey()">แสดง / ซ่อน API KEY</button>
+  <p class="muted">คีย์จะถูกเก็บใน Local Storage ของเบราว์เซอร์นี้เท่านั้น ไม่ควรเผยแพร่คีย์หรือแชร์ไฟล์ที่มีคีย์ให้บุคคลอื่น</p>
+  <div id="apiStatus" class="muted"></div>
+ </div>
+</section>
+
+<section id="analysis" class="hidden">
+ <div class="card">
+  <div class="row">
+   <h2>♛ MATCH ANALYSIS</h2>
+   <button class="smallbtn" onclick="showSection('home')">กลับ</button>
+  </div>
+  <div class="muted" id="leagueName"></div>
+  <div class="row" style="text-align:center;margin:20px 0">
+   <div style="flex:1">
+    <img id="homeLogo" width="55" height="55" alt="">
+    <div class="team" id="homeName"></div>
+   </div>
+   <div>
+    <div class="score" id="matchScore">VS</div>
+    <div class="muted" id="matchTime"></div>
+   </div>
+   <div style="flex:1">
+    <img id="awayLogo" width="55" height="55" alt="">
+    <div class="team" id="awayName"></div>
+   </div>
+  </div>
+  <div class="muted" id="matchStatus"></div>
+ </div>
+
+ <div class="card">
+  <h2>📊 ผลวิเคราะห์จาก API</h2>
+  <div class="stats">
+   <div class="stat"><span class="muted">เจ้าบ้านชนะ</span><b id="homePct">-</b></div>
+   <div class="stat"><span class="muted">เสมอ</span><b id="drawPct">-</b></div>
+   <div class="stat"><span class="muted">ทีมเยือนชนะ</span><b id="awayPct">-</b></div>
+   <div class="stat"><span class="muted">ประตูรวม</span><b id="goals">-</b></div>
+  </div>
+  <div class="result">
+   <strong>คำแนะนำจากระบบ API</strong>
+   <p id="advice" class="muted">รอข้อมูล</p>
+  </div>
+  <div class="result">
+   <strong>ทีมที่ระบบคาดการณ์</strong>
+   <p id="winner">-</p>
+  </div>
+  <div class="result">
+   <strong>แนวโน้มสูง / ต่ำ</strong>
+   <p id="overUnder">-</p>
+  </div>
+  <div class="result">
+   <strong>คาดการณ์สกอร์</strong>
+   <div class="score" id="predScore">-</div>
+  </div>
+ </div>
+
+ <div class="card">
+  <h2>⚖️ วิเคราะห์ราคาต่อรอง</h2>
+  <div class="muted">ราคาจริงจากผู้ให้บริการ หาก API มีข้อมูลให้</div>
+  <div id="oddsBox" class="result">ยังไม่มีข้อมูลราคา</div>
+  <div class="result">
+   <strong>การประเมินทีมต่อ / ทีมรอง</strong>
+   <p id="handicap">รอข้อมูลการวิเคราะห์</p>
+   <p class="muted">ระบบไม่สร้างราคาแฮนดิแคปขึ้นเอง หากไม่มีราคาจริงจะแสดงว่าไม่มีข้อมูล</p>
+  </div>
+ </div>
+
+ <div class="card">
+  <h2>📈 ฟอร์มการแข่งขันย้อนหลัง</h2>
+  <div class="grid">
+   <div>
+    <strong id="formHomeTitle">เจ้าบ้าน</strong>
+    <div id="formHome"></div>
+   </div>
+   <div>
+    <strong id="formAwayTitle">ทีมเยือน</strong>
+    <div id="formAway"></div>
+   </div>
+  </div>
+ </div>
+
+ <div class="card">
+  <h2>🤝 สถิติการพบกัน H2H</h2>
+  <div id="h2h">รอข้อมูล</div>
+ </div>
+
+ <div class="card">
+  <h2>📝 สรุปการวิเคราะห์</h2>
+  <div id="summary">กำลังรวบรวมข้อมูล</div>
+ </div>
+ <p class="muted">การวิเคราะห์เป็นเพียงการประเมินความน่าจะเป็น ไม่ใช่ผลรับประกัน</p>
+</section>
+
+</main>
+<footer>
+ GOLDEN BALL AI © 2026<br>
+ Football Data & Statistical Analysis
+</footer>
+
+<script>
+const API="https://v3.football.api-sports.io";
+let currentFixture=null;
+let currentAnalysis=null;
+let cache=new Map();
+
+const $=id=>document.getElementById(id);
+const today=()=>{
+ const d=new Date();
+ return new Date(d.getTime()-d.getTimezoneOffset()*60000)
+ .toISOString().slice(0,10);
+};
+$("matchDate").value=today();
+
+function showSection(name){
+ ["home","search","settings","analysis"].forEach(id=>{
+  $(id).classList.toggle("hidden",id!==name);
+ });
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function saveKey(){
+ const key=$("apiKey").value.trim();
+ if(!key){alert("กรุณาใส่ API KEY");return}
+ localStorage.setItem("goldenball_key",key);
+ $("apiStatus").textContent="บันทึก API KEY แล้ว";
+ alert("บันทึกเรียบร้อย");
+}
+function toggleKey(){
+ $("apiKey").type=$("apiKey").type==="password"?"text":"password";
+}
+$("apiKey").value=localStorage.getItem("goldenball_key")||"";
+
+async function api(path){
+ const key=localStorage.getItem("goldenball_key");
+ if(!key)throw Error("กรุณาไปตั้งค่า API KEY ก่อน");
+ const cacheKey=path;
+ const old=cache.get(cacheKey);
+ if(old&&Date.now()-old.time<60000)return old.data;
+
+ const res=await fetch(API+path,{
+  headers:{"x-apisports-key":key}
+ });
+ if(!res.ok)throw Error("API Error: "+res.status);
+ const json=await res.json();
+ if(json.errors&&Object.keys(json.errors).length)
+  throw Error(JSON.stringify(json.errors));
+ cache.set(cacheKey,{time:Date.now(),data:json});
+ return json;
+}
+
+function status(text){$("status").textContent=text}
+
+function esc(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function fixtureCard(f){
+ const h=f.teams.home,a=f.teams.away;
+ const date=new Date(f.fixture.date);
+ return `<div class="card match" onclick="analyze(${f.fixture.id})">
+ <div class="row">
+ <span class="tag">${esc(f.league.name)}</span>
+ <span class="muted">${date.toLocaleString("th-TH")}</span>
+ </div>
+ <div class="row" style="margin-top:12px">
+ <span class="team">${esc(h.name)}</span>
+ <b style="color:var(--gold)">VS</b>
+ <span class="team">${esc(a.name)}</span>
+ </div>
+ <div class="muted" style="margin-top:8px">${esc(f.fixture.status.long)}</div>
+ </div>`;
+}
+
+async function loadMatches(){
+ try{
+  status("กำลังโหลดโปรแกรมแข่งขัน...");
+  $("matches").innerHTML="";
+  const date=$("matchDate").value||today();
+  const data=await api("/fixtures?date="+date);
+  const list=data.response||[];
+  if(!list.length){
+   $("matches").innerHTML='<div class="card">ไม่พบการแข่งขันในวันนี้</div>';
+  }else{
+   $("matches").innerHTML=list.map(fixtureCard).join("");
+  }
+  status("พบการแข่งขัน "+list.length+" คู่");
+ }catch(e){status(e.message)}
+}
+
+async function searchTeam(){
+ const q=$("teamSearch").value.trim();
+ if(q.length<2){alert("กรุณาพิมพ์ชื่อทีมอย่างน้อย 2 ตัวอักษร");return}
+ $("teamResults").innerHTML="กำลังค้นหาทีม...";
+ try{
+  const d=await api("/teams?search="+encodeURIComponent(q));
+  const teams=d.response||[];
+  if(!teams.length){
+   $("teamResults").innerHTML="ไม่พบทีมที่ค้นหา";return;
+  }
+  $("teamResults").innerHTML=teams.map(x=>`
+   <div class="result row">
+    <div class="row" style="flex:1">
+     <img src="${esc(x.team.logo)}" width="35" height="35" alt="">
+     <div><strong>${esc(x.team.name)}</strong>
+     <div class="muted">${esc(x.team.country)}</div></div>
+    </div>
+    <button class="smallbtn" onclick="teamFixtures(${x.team.id})">ดูโปรแกรม</button>
+   </div>`).join("");
+ }catch(e){$("teamResults").textContent=e.message}
+}
+
+async function teamFixtures(id){
+ showSection("home");
+ $("matches").innerHTML="กำลังค้นหาโปรแกรมของทีม...";
+ try{
+  const d=await api("/fixtures?team="+id+"&next=20");
+  const list=d.response||[];
+  $("matches").innerHTML=list.length?list.map(fixtureCard).join(""):"ไม่พบโปรแกรม";
+  status("โปรแกรมการแข่งขันของทีม");
+ }catch(e){status(e.message)}
+}
+
+function percentage(s){
+ if(!s)return "-";
+ const n=Number(String(s).replace("%",""));
+ return Number.isFinite(n)?n.toFixed(1)+"%":"-";
+}
+
+function formHtml(items,teamId){
+ if(!items||!items.length)return '<p class="muted">ไม่มีข้อมูลฟอร์ม</p>';
+ return items.slice(0,5).map(f=>{
+  const h=f.teams.home.id===teamId;
+  const gf=h?f.goals.home:f.goals.away;
+  const ga=h?f.goals.away:f.goals.home;
+  const outcome=gf>ga?"W":gf<ga?"L":"D";
+  const color=outcome==="W"?"#276b4b":outcome==="L"?"#703535":"#62552f";
+  return `<span class="tag" style="background:${color}">${outcome} ${gf??"-"}-${ga??"-"}</span>`;
+ }).join("");
+}
+
+async function analyze(id){
+ currentFixture=id;
+ showSection("analysis");
+ $("summary").textContent="กำลังดึงข้อมูลการแข่งขัน...";
+ $("advice").textContent="กำลังประมวลผล...";
+ try{
+  const d=await api("/fixtures?id="+id);
+  const f=d.response?.[0];
+  if(!f)throw Error("ไม่พบการแข่งขัน");
+  const home=f.teams.home,away=f.teams.away;
+  $("leagueName").textContent=f.league.name+" • "+f.league.country;
+  $("homeName").textContent=home.name;
+  $("awayName").textContent=away.name;
+  $("homeLogo").src=home.logo;
+  $("awayLogo").src=away.logo;
+  $("matchTime").textContent=new Date(f.fixture.date).toLocaleString("th-TH");
+  $("matchStatus").textContent=f.fixture.status.long;
+  $("matchScore").textContent=(f.goals.home??"-")+" - "+(f.goals.away??"-");
+
+  $("formHomeTitle").textContent=home.name;
+  $("formAwayTitle").textContent=away.name;
+  $("formHome").textContent="กำลังโหลด...";
+  $("formAway").textContent="กำลังโหลด...";
+
+  const results=await Promise.allSettled([
+   api("/predictions?fixture="+id),
+   api("/fixtures?team="+home.id+"&last=5"),
+   api("/fixtures?team="+away.id+"&last=5"),
+   api("/fixtures/headtohead?h2h="+home.id+"-"+away.id+"&last=10"),
+   api("/odds?fixture="+id)
+  ]);
+
+  const get=i=>results[i].status==="fulfilled"?results[i].value.response||[]:[];
+  const pred=get(0)[0]?.predictions;
+  const teamsPred=get(0)[0]?.teams;
+  const formH=get(1),formA=get(2),h2h=get(3),odds=get(4);
+
+  $("formHome").innerHTML=formHtml(formH,home.id);
+  $("formAway").innerHTML=formHtml(formA,away.id);
+
+  if(pred){
+   const p=pred.percent||{};
+   $("homePct").textContent=percentage(p.home);
+   $("drawPct").textContent=percentage(p.draw);
+   $("awayPct").textContent=percentage(p.away);
+   $("goals").textContent=pred.goals?.home??"-";
+   $("goals").textContent=
+    (pred.goals?.home??"-")+" / "+(pred.goals?.away??"-");
+   $("advice").textContent=pred.advice||"ไม่มีคำแนะนำ";
+   $("winner").textContent=
+    teamsPred?.winner?.name||"ยังไม่สามารถคาดการณ์ได้";
+   $("overUnder").textContent=pred.under_over||"ไม่มีข้อมูล";
+   $("predScore").textContent=
+    (pred.goals?.home??"?")+" - "+(pred.goals?.away??"?");
+   $("handicap").textContent=
+    "ผลประเมินผู้ชนะ: "+(teamsPred?.winner?.name||"ไม่ระบุ")+
+    " • "+(pred.advice||"ไม่มีคำแนะนำ");
+  }else{
+   ["homePct","drawPct","awayPct","goals"].forEach(x=>$(x).textContent="-");
+   $("advice").textContent="API ยังไม่มีข้อมูลทำนายสำหรับคู่นี้";
+   $("winner").textContent="-";
+   $("overUnder").textContent="-";
+   $("predScore").textContent="-";
+   $("handicap").textContent="ไม่มีข้อมูลสำหรับประเมิน";
+  }
+
+  if(odds.length){
+   const bookmakers=odds[0].bookmakers||[];
+   $("oddsBox").innerHTML=bookmakers.slice(0,3).map(b=>`
+    <div class="result"><strong>${esc(b.name)}</strong>
+    ${(b.bets||[]).slice(0,4).map(bet=>`
+     <p class="muted">${esc(bet.name)}:
+     ${(bet.values||[]).map(v=>
+      esc(v.value)+" = "+esc(v.odd)
+     ).join(" | ")}</p>`).join("")}
+    </div>`).join("")||"ไม่มีราคา";
+  }else{
+   $("oddsBox").textContent="ไม่มีข้อมูลราคาบอลจาก API สำหรับคู่นี้";
+  }
+
+  $("h2h").innerHTML=h2h.length?h2h.map(x=>`
+   <div class="result row">
+    <span>${esc(x.teams.home.name)}</span>
+    <strong>${x.goals.home??"-"} - ${x.goals.away??"-"}</strong>
+    <span>${esc(x.teams.away.name)}</span>
+   </div>`).join(""):"ไม่มีข้อมูล H2H";
+
+  const homeWins=formH.filter(x=>{
+   const h=x.teams.home.id===home.id;
+   return (h?x.goals.home>x.goals.away:x.goals.away>x.goals.home);
+  }).length;
+  const awayWins=formA.filter(x=>{
+   const h=x.teams.home.id===away.id;
+   return (h?x.goals.home>x.goals.away:x.goals.away>x.goals.home);
+  }).length;
+
+  $("summary").innerHTML=`
+   <ul>
+    <li>${esc(home.name)} ชนะ ${homeWins} จาก ${formH.length} นัดที่ดึงได้</li>
+    <li>${esc(away.name)} ชนะ ${awayWins} จาก ${formA.length} นัดที่ดึงได้</li>
+    <li>พบกันย้อนหลัง ${h2h.length} นัดที่มีข้อมูล</li>
+    <li>${pred?"มีข้อมูลคาดการณ์จาก API":"ไม่มีข้อมูลคาดการณ์จาก API"}</li>
+    <li>${odds.length?"พบข้อมูลราคาบอล":"ไม่มีข้อมูลราคาบอล"}</li>
+   </ul>
+   <p class="muted">สรุปนี้เป็นสถิติเบื้องต้น ไม่ใช่คำแนะนำเดิมพัน</p>`;
+  window.scrollTo({top:0,behavior:"smooth"});
+ }catch(e){
+  $("summary").textContent="เกิดข้อผิดพลาด: "+e.message;
+ }
+}
+
+if(localStorage.getItem("goldenball_key")){
+ $("apiStatus").textContent="มี API KEY บันทึกไว้แล้ว";
+}
+</script>
+</body>
+</html>
